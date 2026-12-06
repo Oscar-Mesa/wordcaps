@@ -213,6 +213,63 @@ class SeekSlider(QSlider):
         event.accept()
 
 
+class CaptionEditDialog(QDialog):
+    """Edit a caption without leaving the timeline."""
+
+    def __init__(self, cue, parent):
+        super().__init__(parent, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint)
+        self.cue = cue
+        self.updated = cue
+        self.setWindowTitle("Edit caption")
+        panel_frame, layout = panel()
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(panel_frame)
+        self.setFixedWidth(330)
+        layout.addWidget(label("Edit caption", "heading"))
+        self.text = QPlainTextEdit(cue.text)
+        self.text.setFixedHeight(70)
+        layout.addWidget(self.text)
+        self.error = label("")
+        self.error.setWordWrap(True)
+        self.error.hide()
+        layout.addWidget(self.error)
+        buttons = QHBoxLayout()
+        buttons.addStretch()
+        cancel = QPushButton("Cancel")
+        cancel.clicked.connect(self.reject)
+        buttons.addWidget(cancel)
+        save = QPushButton("Save caption")
+        save.setObjectName("primary")
+        save.clicked.connect(self.accept)
+        buttons.addWidget(save)
+        layout.addLayout(buttons)
+        QShortcut(QKeySequence("Ctrl+Return"), self, activated=self.accept)
+        QShortcut(QKeySequence("Ctrl+Enter"), self, activated=self.accept)
+        self.text.setFocus()
+        self.text.selectAll()
+
+    def open_at(self, position):
+        self.adjustSize()
+        area = self.screen().availableGeometry()
+        x = max(area.left(), min(position.x() - self.width() // 2, area.right() - self.width()))
+        y = position.y() - self.height() - 12
+        if y < area.top():
+            y = min(position.y() + 12, area.bottom() - self.height())
+        self.move(x, y)
+        return self.exec()
+
+    def accept(self):
+        try:
+            self.updated = edit_cue(self.cue, self.text.toPlainText(), self.cue.start, self.cue.end)
+        except ValueError as error:
+            self.error.setText(str(error))
+            self.error.show()
+            self.adjustSize()
+            return
+        super().accept()
+
+
 class TranscriptionDialog(QDialog):
     """Select a local model or download it before starting transcription."""
 
@@ -536,7 +593,7 @@ class Editor(QMainWindow):
         list_header = QHBoxLayout()
         list_header.addWidget(label("Captions", "heading"), 1)
         add = QPushButton("+  Caption")
-        add.setToolTip("Add a caption at the playhead")
+        add.setToolTip("Add a caption at the playhead (A)")
         add.clicked.connect(self.add_phrase)
         list_header.addWidget(add)
         left.addLayout(list_header)
@@ -643,6 +700,7 @@ class Editor(QMainWindow):
         self.edit_timeline = Timeline()
         self.edit_timeline.canvas.seek.connect(self.seek_to)
         self.edit_timeline.canvas.select.connect(self.choose_timeline_cue)
+        self.edit_timeline.canvas.edit.connect(self.edit_timeline_cue)
         self.edit_timeline.canvas.retime.connect(self.move_timeline_cue)
         workspace.addWidget(self.edit_timeline)
         workspace.setStretchFactor(0, 1)
@@ -779,6 +837,7 @@ class Editor(QMainWindow):
             if modifiers == Qt.KeyboardModifier.NoModifier:
                 command = {
                     Qt.Key.Key_Space: self.toggle_play,
+                    Qt.Key.Key_A: self.add_phrase,
                     Qt.Key.Key_Delete: self.delete_cue,
                 }.get(key)
             elif modifiers == Qt.KeyboardModifier.ControlModifier:
@@ -925,6 +984,22 @@ class Editor(QMainWindow):
     def choose_timeline_cue(self, index):
         self.table.selectRow(index)
         self.table.scrollToItem(self.table.item(index, 0))
+
+    def edit_timeline_cue(self, index, position):
+        if not self.commit():
+            return
+        cue = self.cues[index]
+        self.player.pause()
+        dialog = CaptionEditDialog(cue, self)
+        result = dialog.open_at(position)
+        updated = dialog.updated
+        dialog.deleteLater()
+        if result != QDialog.DialogCode.Accepted or updated == cue:
+            return
+        cues = self.cues.copy()
+        cues[index] = updated
+        self.update_cues(cues, index)
+        self.set_status("Caption updated.")
 
     def move_timeline_cue(self, index, start, end):
         if not self.commit():

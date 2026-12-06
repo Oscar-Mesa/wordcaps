@@ -6,7 +6,7 @@ from pathlib import Path
 from threading import Event, Thread
 
 import numpy as np
-from PySide6.QtCore import QRectF, Qt, Signal
+from PySide6.QtCore import QPoint, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QScrollBar, QVBoxLayout, QWidget
 from wordcaps_editor_core import HIDDEN, ROOT
@@ -79,6 +79,7 @@ def timecode(milliseconds):
 class TrackCanvas(QWidget):
     seek = Signal(int)
     select = Signal(int)
+    edit = Signal(int, QPoint)
     retime = Signal(int, int, int)
     scroll = Signal(int)
     zoom = Signal(float, int)
@@ -265,6 +266,17 @@ class TrackCanvas(QWidget):
         else:
             self.scrubbing = True
         self.seek.emit(time)
+
+    def mouseDoubleClickEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            index = self.at_clip(event.position())
+            if index is not None:
+                self.drag = self.ghost = None
+                self.scrubbing = False
+                self.edit.emit(index, self.mapToGlobal(event.position().toPoint()))
+                event.accept()
+                return
+        super().mouseDoubleClickEvent(event)
 
     def mouseMoveEvent(self, event):
         point = event.position()

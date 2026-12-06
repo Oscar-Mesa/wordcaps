@@ -62,13 +62,15 @@ Desktop** from the Start menu. Transcription runs locally.
 | `Ctrl + O` | Open subtitles or a Wordcaps project. |
 | `Ctrl + S` | Save the current project. |
 | `Ctrl + Shift + S` | Save the project under another name. |
-| `Delete` | Remove the selected caption block. |
+| A | Add a caption at the playhead outside text fields. |
+| Double-click a caption block | Open its text editor directly on the timeline. |
+| Delete | Remove the selected caption block. |
 | `Ctrl + C` / `Ctrl + V` | Copy a caption block and paste it at the playhead. |
 | `Ctrl + Z` / `Ctrl + Y` | Undo or redo subtitle edits. |
 | `Esc` | Show the side panels again when the viewer is expanded. |
 | `Ctrl + mouse wheel` | Zoom the timeline around the pointer. |
 
-Inside a text field, `Space`, `Delete`, copy, paste, undo and redo retain
+Inside a text field, `A`, `Space`, `Delete`, copy, paste, undo and redo retain
 their normal text-editing behavior.
 
 ## Why another captioning tool
