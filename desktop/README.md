@@ -39,6 +39,10 @@ the launcher, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Bui
 
 ## Editing and export
 
+In **Transcribe**, use the download arrow beside a missing model. The progress
+bar shows the download status, and **Start transcription** becomes available
+after installation. If the download is interrupted, use the arrow to retry.
+
 - Open a video or import captions. Select a phrase or click the audio waveform
   to seek. Move or trim phrases directly on the timeline.
 - Save editing projects as `.wordcaps.json`. Keep the linked media available to

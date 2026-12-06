@@ -14,6 +14,8 @@ from PySide6.QtCore import (
     QEvent,
     QMimeData,
     QObject,
+    QProcess,
+    QProcessEnvironment,
     QRectF,
     QSettings,
     QSignalBlocker,
@@ -72,6 +74,8 @@ from wordcaps_editor_core import (
 )
 from wordcaps_timeline import Timeline
 
+from wordcaps.whisper_models import KNOWN
+
 VIDEO_FILTER = (
     "Video or audio (*.mp4 *.mov *.mkv *.webm *.m4v *.avi *.wmv *.mp3 *.wav *.m4a);;All files (*)"
 )
@@ -95,6 +99,7 @@ QPushButton:disabled { color: #828793; }
 QPushButton:checked { background: #2d4f7f; border-color: #6ba0f2; }
 QPushButton#primary { background: #3677eb; border-color: #5794ff; font-weight: 650; }
 QPushButton#primary:hover { background: #4c88f4; }
+QPushButton#primary:disabled { background: #292b32; border-color: #3a3d46; }
 QPlainTextEdit { selection-background-color: #3f72c2; font-size: 16px; }
 QLineEdit:focus, QPlainTextEdit:focus { border-color: #5694ff; }
 QComboBox::drop-down { border: 0; width: 24px; }
@@ -206,6 +211,139 @@ class SeekSlider(QSlider):
             return super().mouseReleaseEvent(event)
         self.setSliderDown(False)
         event.accept()
+
+
+class TranscriptionDialog(QDialog):
+    """Select a local model or download it before starting transcription."""
+
+    def __init__(self, source, preferred_model, preferred_language, parent):
+        super().__init__(parent)
+        self.setWindowTitle("Transcribe")
+        self.setMinimumWidth(290)
+        self.downloading = False
+        self.output = ""
+        self.download_error = ""
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.addWidget(label(source.name, "heading"))
+        layout.addWidget(label("Model"))
+
+        self.model = QComboBox()
+        self.model.addItems(["large-v3", "base"])
+        self.model.setCurrentText(preferred_model)
+        self.download = QPushButton()
+        self.download.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_ArrowDown))
+        self.download.clicked.connect(self.start_download)
+        model_row = QHBoxLayout()
+        model_row.addWidget(self.model, 1)
+        model_row.addWidget(self.download)
+        layout.addLayout(model_row)
+        self.progress = QProgressBar()
+        self.progress.setTextVisible(False)
+        self.progress.hide()
+        layout.addWidget(self.progress)
+        self.detail = label("")
+        self.detail.setWordWrap(True)
+        layout.addWidget(self.detail)
+
+        self.language = QComboBox()
+        for name, value in (("Spanish", "es"), ("English", "en"), ("Detect language", "auto")):
+            self.language.addItem(name, value)
+        self.language.setCurrentIndex(max(0, self.language.findData(preferred_language)))
+        layout.addWidget(label("Language"))
+        layout.addWidget(self.language)
+        self.launch = QPushButton("Start transcription")
+        self.launch.setObjectName("primary")
+        self.launch.clicked.connect(self.accept)
+        layout.addWidget(self.launch)
+
+        self.process = QProcess(self)
+        self.process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self.process.readyReadStandardOutput.connect(self.read_progress)
+        self.process.finished.connect(self.download_finished)
+        self.process.errorOccurred.connect(self.process_error)
+        self.model.currentTextChanged.connect(self.model_changed)
+        self.model_changed(self.model.currentText())
+
+    def model_available(self):
+        return (ROOT / "models" / f"ggml-{self.model.currentText()}.bin").is_file()
+
+    def model_changed(self, model):
+        available = self.model_available()
+        tooltip = f"Download {model} ({KNOWN[model]})"
+        self.download.setToolTip(tooltip)
+        self.download.setAccessibleName(tooltip)
+        self.download.setVisible(not available and not self.downloading)
+        self.launch.setEnabled(available and not self.downloading)
+        self.progress.hide()
+        self.detail.setText("" if available else "Download this model to transcribe.")
+        self.detail.setVisible(not available)
+        self.adjustSize()
+
+    def start_download(self):
+        if self.downloading or self.model_available():
+            return
+        self.downloading = True
+        self.output = self.download_error = ""
+        self.model.setEnabled(False)
+        self.download.setEnabled(False)
+        self.launch.setEnabled(False)
+        self.progress.setRange(0, 0)
+        self.progress.show()
+        self.detail.setText(f"Downloading {self.model.currentText()}…")
+        self.detail.show()
+        self.adjustSize()
+        environment = QProcessEnvironment.systemEnvironment()
+        environment.insert("WORDCAPS_MODELS", str(ROOT / "models"))
+        environment.insert("PYTHONIOENCODING", "utf-8")
+        self.process.setProcessEnvironment(environment)
+        program, arguments = self.download_command()
+        self.process.start(program, arguments)
+
+    def download_command(self):
+        python = ROOT / "venv" / "Scripts" / "python.exe"
+        return str(python), ["-m", "wordcaps", "models", "download", self.model.currentText()]
+
+    def read_progress(self):
+        self.output += bytes(self.process.readAllStandardOutput()).decode("utf-8", errors="replace")
+        lines = re.split(r"[\r\n]+", self.output)
+        self.output = lines.pop()
+        for line in lines:
+            if match := re.fullmatch(r"\s*(\d{1,3})%\s*", line):
+                percentage = min(100, int(match.group(1)))
+                self.progress.setRange(0, 100)
+                self.progress.setValue(percentage)
+                self.detail.setText(f"Downloading {self.model.currentText()}… {percentage}%")
+            elif line.startswith("wordcaps:"):
+                self.download_error = line.removeprefix("wordcaps:").strip()
+
+    def process_error(self, error):
+        if error == QProcess.ProcessError.FailedToStart:
+            self.download_error = (
+                "The downloader could not start. Check your Wordcaps installation."
+            )
+            self.download_finished(1, QProcess.ExitStatus.CrashExit)
+
+    def download_finished(self, code, status):
+        self.read_progress()
+        self.downloading = False
+        self.model.setEnabled(True)
+        self.download.setEnabled(True)
+        self.model_changed(self.model.currentText())
+        if code == 0 and status == QProcess.ExitStatus.NormalExit and self.model_available():
+            self.detail.setText("Model installed.")
+        else:
+            self.detail.setText(self.download_error or "Download failed. Click the arrow to retry.")
+        self.detail.show()
+        self.adjustSize()
+
+    def accept(self):
+        if not self.downloading and self.model_available():
+            super().accept()
+
+    def reject(self):
+        if not self.downloading:
+            super().reject()
 
 
 class JobSignals(QObject):
@@ -1318,31 +1456,18 @@ class Editor(QMainWindow):
         )
         if not path or not self.can_replace():
             return
-        options = QDialog(self)
-        options.setWindowTitle("Transcribe")
-        layout = QVBoxLayout(options)
-        layout.setContentsMargins(20, 20, 20, 20)
-        layout.addWidget(label(Path(path).name, "heading"))
-        model = QComboBox()
-        model.addItems(["large-v3", "base"])
         default_model = "large-v3" if (ROOT / "models" / "ggml-large-v3.bin").is_file() else "base"
-        model.setCurrentText(self.settings.value("model", default_model, type=str))
-        language = QComboBox()
-        for name, value in (("Spanish", "es"), ("English", "en"), ("Detect language", "auto")):
-            language.addItem(name, value)
-        language.setCurrentIndex(
-            max(0, language.findData(self.settings.value("language", "es", type=str)))
+        options = TranscriptionDialog(
+            Path(path),
+            self.settings.value("model", default_model, type=str),
+            self.settings.value("language", "es", type=str),
+            self,
         )
-        for title, field in (("Model", model), ("Language", language)):
-            layout.addWidget(label(title))
-            layout.addWidget(field)
-        launch = QPushButton("Start transcription")
-        launch.setObjectName("primary")
-        launch.clicked.connect(options.accept)
-        layout.addWidget(launch)
-        if options.exec() != QDialog.DialogCode.Accepted:
-            return
-        self.start_transcription(Path(path), model.currentText(), language.currentData())
+        result = options.exec()
+        model, language = options.model.currentText(), options.language.currentData()
+        options.deleteLater()
+        if result == QDialog.DialogCode.Accepted:
+            self.start_transcription(Path(path), model, language)
 
     def start_transcription(self, source, model, language):
         self.settings.setValue("model", model)
