@@ -62,6 +62,11 @@ Then check that everything is in place:
 wordcaps doctor
 ```
 
+## Windows desktop editor
+
+The [desktop editor](desktop/README.md) includes a video preview, an audio
+waveform, editable captions, and export options for DaVinci Resolve.
+
 ## Quick start
 
 ```bash

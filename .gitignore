@@ -19,3 +19,16 @@ preview.png
 *.sheet.jpg
 
 .DS_Store
+
+# Desktop projects, model weights and local media
+*.wordcaps.json
+*.editado.json
+*.davinci.srt
+*.gguf
+*.bin
+*.mp4
+*.mov
+*.wav
+*.mkv
+*.webm
+*.mp3

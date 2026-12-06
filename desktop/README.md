@@ -1,0 +1,43 @@
+# Wordcaps desktop editor for Windows
+
+Edit caption text and timing against a video preview and audio waveform. Transcribe
+locally with whisper.cpp, open existing SRT or Wordcaps JSON files, and save editing
+projects with a link to the original video.
+
+## Setup
+
+Use 64-bit Python 3.11–3.13, a 64-bit FFmpeg build with FFprobe and `prores_ks`, and
+a Windows build of whisper.cpp with Vulkan enabled and its DLLs. AMD AMF
+(`h264_amf`) is required only for the GPU MP4 export option. The directories passed
+below should contain the executable files directly.
+
+From PowerShell in this directory:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Setup.ps1 -FFmpegDirectory 'D:\Tools\ffmpeg\bin' -WhisperDirectory 'D:\Tools\whisper-vulkan'
+```
+
+Pass `-Python 'D:\Path\python.exe'` if the Python executable is outside PATH.
+The default model is multilingual `base`. Add `-Model large-v3` to set up the
+larger model. Setup copies the command-line tools locally, installs the Python
+packages and downloads the selected model. It also builds `Wordcaps.exe` with the
+C# compiler supplied by Windows .NET Framework.
+
+Double-click `Wordcaps.exe` in this folder. The executable is a launcher, so keep
+it next to the editor source and the environment created by setup. To build only
+the launcher, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build-Launcher.ps1`.
+
+## Editing and export
+
+- Open a video or import captions. Select a phrase or click the audio waveform
+  to seek. Move or trim phrases directly on the timeline.
+- Save editing projects as `.wordcaps.json`. Keep the linked media available to
+  reopen the project.
+- Export a standard SRT or a karaoke SRT for DaVinci Resolve. A karaoke SRT
+  carries per-word color changes. Font, outline, size and layout are managed by
+  Resolve's subtitle track.
+- Export a transparent ProRes 4444 MOV for the rendered appearance, or a
+  captioned H.264 MP4 using AMD AMF. The MOV uses software encoding.
+
+Runtime tools, environments, model weights, recovery files, generated media and
+local editing projects are excluded from Git. Install those dependencies locally.

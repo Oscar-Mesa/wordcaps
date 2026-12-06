@@ -15,6 +15,29 @@ def test_merge_tokens_joins_subwords_and_drops_tags():
         ("Ciao", 0.0, 0.2), ("fighissima!", 0.2, 0.9), ("ok", 1.0, 1.2)]
 
 
+@pytest.mark.parametrize("returncode", [0, 1])
+def test_vulkan_required_rejects_cpu_without_retry(monkeypatch, tmp_path, returncode):
+    from subprocess import CompletedProcess
+
+    from wordcaps.models import WordcapsError
+    from wordcaps.transcribe import WhisperCpp
+
+    model = tmp_path / "model.bin"
+    model.touch()
+    monkeypatch.setenv("WORDCAPS_REQUIRE_VULKAN", "1")
+    backend = WhisperCpp(str(model), binary="whisper-cli")
+    calls = []
+
+    def cpu_result(*args):
+        calls.append(args)
+        return CompletedProcess([], returncode, stderr="CPU backend")
+
+    monkeypatch.setattr(backend, "_run", cpu_result)
+    with pytest.raises(WordcapsError, match="Vulkan|CPU backend"):
+        backend.transcribe(tmp_path / "sample.wav", "es")
+    assert len(calls) == 1
+
+
 def test_faster_whisper_load_failure_is_actionable(monkeypatch):
     import sys
     import types

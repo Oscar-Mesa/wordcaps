@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -76,15 +77,18 @@ class WhisperCpp:
         return subprocess.run(cmd, capture_output=True, text=True)
 
     def transcribe(self, wav: Path, language: str | None) -> list[Word]:
+        require_vulkan = os.environ.get("WORDCAPS_REQUIRE_VULKAN") == "1"
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp) / "out"
             res = self._run(wav, language, base)
-            if res.returncode != 0 and self.gpu:
+            if res.returncode != 0 and self.gpu and not require_vulkan:
                 # no usable GPU (VMs, sandboxes, old drivers): stay on the CPU from now on
                 self.gpu = False
                 res = self._run(wav, language, base)
             if res.returncode != 0:
                 raise WordcapsError(f"whisper.cpp failed:\n{res.stderr.strip()[-2000:]}")
+            if require_vulkan and "using Vulkan" not in res.stderr:
+                raise WordcapsError("Whisper did not activate Vulkan. Check the whisper-cli build.")
             data = json.loads(base.with_suffix(".json").read_text(encoding="utf-8"))
         tokens = [
             (s["offsets"]["from"] / 1000.0, s["offsets"]["to"] / 1000.0, s["text"])
