@@ -7,8 +7,6 @@ voice, and burns animated captions into the video: the word being spoken lights
 up as it is said. It works offline, costs nothing per minute, and gives you an
 editable file in between, so you can fix a typo and re-render in seconds.
 
-![Three caption styles on the same clip: reel, box and pop](docs/demo.gif)
-
 It was built for vertical Reels, Shorts and TikToks, and works on any video:
 landscape interviews, courses, square posts.
 
@@ -16,6 +14,62 @@ landscape interviews, courses, square posts.
 [![PyPI](https://img.shields.io/pypi/v/wordcaps)](https://pypi.org/project/wordcaps/)
 [![Python](https://img.shields.io/pypi/pyversions/wordcaps)](https://pypi.org/project/wordcaps/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+## Windows desktop editor
+
+**[Download Wordcaps Setup for Windows x64](https://github.com/Oscar-Mesa/wordcaps/releases/latest/download/Wordcaps-Setup.exe)**
+· [Release notes](https://github.com/Oscar-Mesa/wordcaps/releases)
+· [Desktop setup guide](desktop/README.md)
+
+Double-click `Wordcaps-Setup.exe`, choose a folder on the drive you want,
+and select **Install**. The installer downloads the local runtime, FFmpeg,
+Whisper and the multilingual base model. After setup, open **Wordcaps
+Desktop** from the Start menu. Transcription runs locally.
+
+<details>
+<summary>See the Windows installer</summary>
+
+![Wordcaps Setup with a destination selected on drive E](docs/windows-installer.png)
+
+</details>
+
+![Wordcaps desktop editor showing a vertical preview with a highlighted word, caption inspector, timeline and audio waveform](docs/desktop-editor.png)
+
+### What you can do
+
+- **Transcribe and edit.** Transcribe video or audio with Whisper, or open an
+  SRT or Wordcaps JSON file. Correct phrases, add missed lines at the
+  playhead, or drop in additional SRT and JSON files.
+- **Find the right moment.** Click the audio waveform or ruler to seek, drag
+  clips to move them, and drag a clip edge to trim it. Use **Follow video**
+  to keep the list and inspector on the active phrase.
+- **Preview the look.** Change font, size, outline, vertical position and
+  highlight color while viewing the video.
+- **Save and resume.** Save a `.wordcaps.json` project with subtitle timings,
+  style, video link and playhead position. Open it from **Last project**,
+  or use **Recover edits** when an automatic recovery copy is available.
+- **Export to an editor.** Use a standard or karaoke **SRT** for editable
+  text in DaVinci Resolve. Choose a **ProRes 4444 MOV** to preserve the full
+  Wordcaps appearance as a transparent layer, or an **AMD AMF MP4** to
+  export the video with captions rendered in.
+
+### Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Space` | Play or pause outside text fields. At the end, play again from the start. |
+| `Ctrl + Space` | Play or pause while editing text. |
+| `Ctrl + O` | Open subtitles or a Wordcaps project. |
+| `Ctrl + S` | Save the current project. |
+| `Ctrl + Shift + S` | Save the project under another name. |
+| `Delete` | Remove the selected caption block. |
+| `Ctrl + C` / `Ctrl + V` | Copy a caption block and paste it at the playhead. |
+| `Ctrl + Z` / `Ctrl + Y` | Undo or redo subtitle edits. |
+| `Esc` | Show the side panels again when the viewer is expanded. |
+| `Ctrl + mouse wheel` | Zoom the timeline around the pointer. |
+
+Inside a text field, `Space`, `Delete`, copy, paste, undo and redo retain
+their normal text-editing behavior.
 
 ## Why another captioning tool
 
@@ -41,7 +95,7 @@ How it works in detail: [docs/how-it-works.md](docs/how-it-works.md).
 
 ## Install
 
-You need Python 3.11+ and [ffmpeg](https://ffmpeg.org). For speech-to-text,
+For the command-line tool, you need Python 3.11+ and [ffmpeg](https://ffmpeg.org). For speech-to-text,
 pick one backend:
 
 ```bash
@@ -61,11 +115,6 @@ Then check that everything is in place:
 ```bash
 wordcaps doctor
 ```
-
-## Windows desktop editor
-
-The [desktop editor](desktop/README.md) includes a video preview, an audio
-waveform, editable captions, and export options for DaVinci Resolve.
 
 ## Quick start
 
@@ -98,6 +147,8 @@ Each word is `[text, start, end]` in seconds. Add `"lines": [0, 2]` to a cue to
 force a line break before its third word.
 
 ## Styles
+
+![Three caption styles on the same clip: reel, box and pop](docs/demo.gif)
 
 ```bash
 wordcaps styles

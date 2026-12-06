@@ -6,11 +6,13 @@ projects with a link to the original video.
 
 ## Setup
 
-Download `Wordcaps-Setup.exe` from GitHub Releases and double-click it on
+Download [`Wordcaps-Setup.exe`](https://github.com/Oscar-Mesa/wordcaps/releases/latest/download/Wordcaps-Setup.exe) and double-click it on
 64-bit Windows. Choose a folder on the drive you want and select **Install**.
 The first installation requires an internet connection. Setup installs the
 runtime and the multilingual Whisper base model into the selected folder and
 creates a Start menu shortcut.
+
+![The Windows installer with a destination chosen on drive E and a Browse button](../docs/windows-installer.png)
 
 ### Manual setup
 
@@ -46,6 +48,9 @@ the launcher, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Bui
   Resolve's subtitle track.
 - Export a transparent ProRes 4444 MOV for the rendered appearance, or a
   captioned H.264 MP4 using AMD AMF. The MOV uses software encoding.
+
+See the [keyboard shortcut reference](../README.md#keyboard-shortcuts) for
+playback, project files, and timeline editing.
 
 Runtime tools, environments, model weights, recovery files, generated media and
 local editing projects are excluded from Git. Install those dependencies locally.
