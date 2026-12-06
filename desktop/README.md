@@ -6,6 +6,14 @@ projects with a link to the original video.
 
 ## Setup
 
+Download `Wordcaps-Setup.exe` from GitHub Releases and double-click it on
+64-bit Windows. Choose a folder on the drive you want and select **Install**.
+The first installation requires an internet connection. Setup installs the
+runtime and the multilingual Whisper base model into the selected folder and
+creates a Start menu shortcut.
+
+### Manual setup
+
 Use 64-bit Python 3.11–3.13, a 64-bit FFmpeg build with FFprobe and `prores_ks`, and
 a Windows build of whisper.cpp with Vulkan enabled and its DLLs. AMD AMF
 (`h264_amf`) is required only for the GPU MP4 export option. The directories passed
@@ -51,5 +59,5 @@ archive, open `desktop/`, and follow the setup steps above before using the
 launcher. An existing installation can use the separate `Wordcaps.exe` asset.
 
 Pushing a tag such as `desktop-v0.1.0` to a repository with GitHub Actions enabled
-builds and attaches `Wordcaps.exe`, `Wordcaps-Windows.zip` and `SHA256SUMS.txt`
-to a draft release. Review the draft in GitHub Releases before publishing it.
+builds and attaches `Wordcaps-Setup.exe`, the separate launcher, the manual setup
+ZIP and the checksums to a draft release. Review it before publishing.

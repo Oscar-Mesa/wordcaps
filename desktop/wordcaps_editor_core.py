@@ -305,7 +305,6 @@ def run_wordcaps(arguments, on_line):
         "TMP": str(ROOT / "tmp"),
         "TEMP": str(ROOT / "tmp"),
         "PYTHONIOENCODING": "utf-8",
-        "WORDCAPS_REQUIRE_VULKAN": "1",
     }
     command = [str(ROOT / "venv" / "Scripts" / "wordcaps.exe"), *arguments]
     lines = []

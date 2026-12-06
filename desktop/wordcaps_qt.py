@@ -262,7 +262,7 @@ class JobDialog(QDialog):
             self.progress.setRange(0, total if total > 1 else 0)
             if total > 1:
                 self.progress.setValue(current - 1)
-            self.detail.setText(f"Transcribing segment {current} of {total} with Vulkan…")
+            self.detail.setText(f"Transcribing segment {current} of {total}…")
         elif line.startswith("wrote"):
             self.progress.setRange(0, 100)
             self.progress.setValue(100)
