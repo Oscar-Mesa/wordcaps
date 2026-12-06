@@ -40,4 +40,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not install the Python dependencies.' }
 $env:WORDCAPS_MODELS = $models
 & (Join-Path $venv 'Scripts\wordcaps.exe') models download $Model
 if ($LASTEXITCODE -ne 0) { throw 'Could not install the selected Whisper model.' }
-& (Join-Path $PSScriptRoot 'Build-Launcher.ps1')
+if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Wordcaps.exe') -PathType Leaf)) {
+    & (Join-Path $PSScriptRoot 'Build-Launcher.ps1')
+}

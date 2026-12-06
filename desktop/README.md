@@ -20,8 +20,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Setup.ps1 -FFmpegDirec
 Pass `-Python 'D:\Path\python.exe'` if the Python executable is outside PATH.
 The default model is multilingual `base`. Add `-Model large-v3` to set up the
 larger model. Setup copies the command-line tools locally, installs the Python
-packages and downloads the selected model. It also builds `Wordcaps.exe` with the
-C# compiler supplied by Windows .NET Framework.
+packages and downloads the selected model. If the launcher is missing, setup
+builds `Wordcaps.exe` with the C# compiler supplied by Windows .NET Framework.
 
 Double-click `Wordcaps.exe` in this folder. The executable is a launcher, so keep
 it next to the editor source and the environment created by setup. To build only
@@ -41,3 +41,15 @@ the launcher, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Bui
 
 Runtime tools, environments, model weights, recovery files, generated media and
 local editing projects are excluded from Git. Install those dependencies locally.
+
+## Release files
+
+Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\desktop\Build-Release.ps1`
+from the repository root to create the release files in `dist/`. The ZIP includes
+the launcher, the setup scripts and the committed Python source. Extract the
+archive, open `desktop/`, and follow the setup steps above before using the
+launcher. An existing installation can use the separate `Wordcaps.exe` asset.
+
+Pushing a tag such as `desktop-v0.1.0` to a repository with GitHub Actions enabled
+builds and attaches `Wordcaps.exe`, `Wordcaps-Windows.zip` and `SHA256SUMS.txt`
+to a draft release. Review the draft in GitHub Releases before publishing it.

@@ -1,0 +1,35 @@
+name: Windows desktop release
+
+on:
+  push:
+    tags:
+      - "desktop-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build Windows release files
+        shell: powershell
+        run: .\desktop\Build-Release.ps1
+      - name: Create draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $notes = @'
+          Download Wordcaps-Windows.zip for the editor source, setup scripts and launcher.
+          Extract it and follow desktop/README.md to install the local runtime.
+          Wordcaps.exe by itself is for an existing desktop installation.
+          '@
+          gh release create $tag "dist/Wordcaps.exe#Wordcaps.exe (launcher only)" `
+            dist/Wordcaps-Windows.zip dist/SHA256SUMS.txt `
+            --draft --verify-tag --title "Wordcaps Desktop $tag" --notes $notes
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
