@@ -218,20 +218,37 @@ class CaptionEditDialog(QDialog):
     """Edit a caption without leaving the timeline."""
 
     def __init__(self, cue, parent):
-        super().__init__(parent, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint)
+        super().__init__(
+            parent,
+            Qt.WindowType.Dialog
+            | Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.NoDropShadowWindowHint,
+        )
         self.cue = cue
         self.updated = cue
+        self.anchor = None
         self.setWindowTitle("Edit caption")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        self.setFixedWidth(330)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setFixedSize(330, 40)
         self.text = QPlainTextEdit(cue.text)
         self.text.setAccessibleName("Caption text")
-        self.text.setFixedHeight(40 + 20 * min(2, cue.text.count("\n")))
+        self.text.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.text.installEventFilter(self)
+        self.text.textChanged.connect(self.fit_text)
         layout.addWidget(self.text)
-        self.text.setFocus()
-        self.text.selectAll()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        QTimer.singleShot(0, self.focus_caption)
+
+    def focus_caption(self):
+        if self.isVisible():
+            self.fit_text()
+            self.activateWindow()
+            self.text.setFocus(Qt.FocusReason.PopupFocusReason)
+            self.text.selectAll()
 
     def eventFilter(self, target, event):
         if target is self.text and event.type() == QEvent.Type.KeyPress:
@@ -245,14 +262,41 @@ class CaptionEditDialog(QDialog):
                 return True
         return super().eventFilter(target, event)
 
-    def open_at(self, position):
-        self.adjustSize()
-        area = self.screen().availableGeometry()
-        x = max(area.left(), min(position.x() - self.width() // 2, area.right() - self.width()))
-        y = position.y() - self.height() - 12
-        if y < area.top():
-            y = min(position.y() + 12, area.bottom() - self.height())
-        self.move(x, y)
+    def fit_text(self):
+        if self.anchor is None:
+            return
+        screen = QApplication.screenAt(self.anchor.center()) or self.screen()
+        area = screen.availableGeometry()
+        gap = 28
+        above = self.anchor.top() - area.top() - gap
+        below = area.bottom() - self.anchor.bottom() - gap
+
+        self.text.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        document = self.text.document()
+        document_layout = document.documentLayout()
+        block = document.firstBlock()
+        content_height = document.documentMargin()
+        while block.isValid():
+            content_height += document_layout.blockBoundingRect(block).height()
+            block = block.next()
+        padding = self.text.height() - self.text.viewport().height()
+        requested = max(40, round(content_height + padding + 1))
+        place_above = requested <= above or (requested > below and above >= below)
+        available = above if place_above else below
+        height = min(requested, max(40, available))
+        self.setFixedHeight(height)
+        if height < requested:
+            self.text.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        x = max(
+            area.left(),
+            min(self.anchor.center().x() - self.width() // 2, area.right() - self.width() + 1),
+        )
+        y = self.anchor.top() - height - gap if place_above else self.anchor.bottom() + gap + 1
+        self.move(x, max(area.top(), min(y, area.bottom() - height + 1)))
+
+    def open_at(self, anchor):
+        self.anchor = anchor
+        self.fit_text()
         return self.exec()
 
     def accept(self):
@@ -979,13 +1023,13 @@ class Editor(QMainWindow):
         self.table.selectRow(index)
         self.table.scrollToItem(self.table.item(index, 0))
 
-    def edit_timeline_cue(self, index, position):
+    def edit_timeline_cue(self, index, anchor):
         if not self.commit():
             return
         cue = self.cues[index]
         self.player.pause()
         dialog = CaptionEditDialog(cue, self)
-        result = dialog.open_at(position)
+        result = dialog.open_at(anchor)
         updated = dialog.updated
         dialog.deleteLater()
         if result != QDialog.DialogCode.Accepted or updated == cue:

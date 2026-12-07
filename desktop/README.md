@@ -44,7 +44,9 @@ bar shows the download status, and **Start transcription** becomes available
 after installation. If the download is interrupted, use the arrow to retry.
 
 - Open a video or import captions. Select a phrase or click the audio waveform
-  to seek. Move or trim phrases directly on the timeline.
+  to seek. Move or trim phrases directly on the timeline. Double-click a
+  caption to edit it in a field that expands as the text wraps and contracts
+  as you shorten it. Press `Enter` to save or `Esc` to discard the edit.
 - Save editing projects as `.wordcaps.json`. Keep the linked media available to
   reopen the project.
 - Export a standard SRT or a karaoke SRT for DaVinci Resolve. A karaoke SRT

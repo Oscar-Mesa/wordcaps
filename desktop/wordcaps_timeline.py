@@ -6,7 +6,7 @@ from pathlib import Path
 from threading import Event, Thread
 
 import numpy as np
-from PySide6.QtCore import QPoint, QRectF, Qt, Signal
+from PySide6.QtCore import QPoint, QRect, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QScrollBar, QVBoxLayout, QWidget
 from wordcaps_editor_core import HIDDEN, ROOT
@@ -79,7 +79,7 @@ def timecode(milliseconds):
 class TrackCanvas(QWidget):
     seek = Signal(int)
     select = Signal(int)
-    edit = Signal(int, QPoint)
+    edit = Signal(int, QRect)
     retime = Signal(int, int, int)
     scroll = Signal(int)
     zoom = Signal(float, int)
@@ -100,6 +100,7 @@ class TrackCanvas(QWidget):
         self.wave_key = None
         self.drag = None
         self.ghost = None
+        self.pending_edit = None
         self.scrubbing = False
 
     def x(self, time):
@@ -273,7 +274,10 @@ class TrackCanvas(QWidget):
             if index is not None:
                 self.drag = self.ghost = None
                 self.scrubbing = False
-                self.edit.emit(index, self.mapToGlobal(event.position().toPoint()))
+                cue = self.cues[index]
+                clip = self.clip_rect(cue.start, cue.end).toAlignedRect()
+                visible = clip.intersected(self.rect())
+                self.pending_edit = (index, visible.translated(self.mapToGlobal(QPoint())))
                 event.accept()
                 return
         super().mouseDoubleClickEvent(event)
@@ -309,6 +313,12 @@ class TrackCanvas(QWidget):
 
     def mouseReleaseEvent(self, event):
         if event.button() != Qt.MouseButton.LeftButton:
+            return
+        if self.pending_edit is not None:
+            index, anchor = self.pending_edit
+            self.pending_edit = None
+            event.accept()
+            self.edit.emit(index, anchor)
             return
         drag, ghost = self.drag, self.ghost
         self.drag = self.ghost = None

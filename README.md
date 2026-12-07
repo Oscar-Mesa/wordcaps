@@ -43,6 +43,9 @@ Desktop** from the Start menu. Transcription runs locally.
 - **Find the right moment.** Click the audio waveform or ruler to seek, drag
   clips to move them, and drag a clip edge to trim it. Use **Follow video**
   to keep the list and inspector on the active phrase.
+- **Edit on the timeline.** Double-click a caption to open a compact text field
+  with the current text selected. The field grows when text wraps and shrinks
+  as you shorten it. Press `Enter` to save or `Esc` to discard the edit.
 - **Preview the look.** Change font, size, outline, vertical position and
   highlight color while viewing the video.
 - **Save and resume.** Save a `.wordcaps.json` project with subtitle timings,
