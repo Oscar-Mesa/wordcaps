@@ -49,6 +49,7 @@ from PySide6.QtWidgets import (
     QStyleOptionSlider,
     QTableWidget,
     QTableWidgetItem,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
@@ -221,33 +222,28 @@ class CaptionEditDialog(QDialog):
         self.cue = cue
         self.updated = cue
         self.setWindowTitle("Edit caption")
-        panel_frame, layout = panel()
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(panel_frame)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
         self.setFixedWidth(330)
-        layout.addWidget(label("Edit caption", "heading"))
         self.text = QPlainTextEdit(cue.text)
-        self.text.setFixedHeight(70)
+        self.text.setAccessibleName("Caption text")
+        self.text.setFixedHeight(40 + 20 * min(2, cue.text.count("\n")))
+        self.text.installEventFilter(self)
         layout.addWidget(self.text)
-        self.error = label("")
-        self.error.setWordWrap(True)
-        self.error.hide()
-        layout.addWidget(self.error)
-        buttons = QHBoxLayout()
-        buttons.addStretch()
-        cancel = QPushButton("Cancel")
-        cancel.clicked.connect(self.reject)
-        buttons.addWidget(cancel)
-        save = QPushButton("Save caption")
-        save.setObjectName("primary")
-        save.clicked.connect(self.accept)
-        buttons.addWidget(save)
-        layout.addLayout(buttons)
-        QShortcut(QKeySequence("Ctrl+Return"), self, activated=self.accept)
-        QShortcut(QKeySequence("Ctrl+Enter"), self, activated=self.accept)
         self.text.setFocus()
         self.text.selectAll()
+
+    def eventFilter(self, target, event):
+        if target is self.text and event.type() == QEvent.Type.KeyPress:
+            if event.key() == Qt.Key.Key_Escape:
+                self.reject()
+                return True
+            if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and not (
+                event.modifiers() & Qt.KeyboardModifier.ShiftModifier
+            ):
+                self.accept()
+                return True
+        return super().eventFilter(target, event)
 
     def open_at(self, position):
         self.adjustSize()
@@ -263,9 +259,7 @@ class CaptionEditDialog(QDialog):
         try:
             self.updated = edit_cue(self.cue, self.text.toPlainText(), self.cue.start, self.cue.end)
         except ValueError as error:
-            self.error.setText(str(error))
-            self.error.show()
-            self.adjustSize()
+            QToolTip.showText(self.text.mapToGlobal(self.text.rect().bottomLeft()), str(error))
             return
         super().accept()
 

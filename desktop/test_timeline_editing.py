@@ -2,7 +2,7 @@
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from wordcaps_editor_core import Cue, estimate_words
 from wordcaps_qt import CaptionEditDialog, Editor
 
@@ -30,6 +30,22 @@ def test_caption_shortcut_and_timeline_double_click(tmp_path):
         point = canvas.clip_rect(first.start, first.end).center().toPoint()
         opened = []
 
+        def cancel_popup():
+            popup = app.activeModalWidget()
+            if not isinstance(popup, CaptionEditDialog):
+                if popup is not None:
+                    popup.reject()
+                return
+            opened.append((popup.findChildren(QLabel), popup.findChildren(QPushButton)))
+            popup.text.setPlainText("Discard this caption")
+            QTest.keyClick(popup.text, Qt.Key.Key_Escape)
+
+        QTimer.singleShot(50, cancel_popup)
+        QTest.mouseDClick(canvas, Qt.MouseButton.LeftButton, pos=point)
+        assert opened == [([], [])]
+        assert window.cues[0] == first
+        opened.clear()
+
         def save_popup():
             popup = app.activeModalWidget()
             if not isinstance(popup, CaptionEditDialog):
@@ -38,7 +54,7 @@ def test_caption_shortcut_and_timeline_double_click(tmp_path):
                 return
             opened.append(popup.text.toPlainText())
             popup.text.setPlainText("Edited caption")
-            QTest.keyClick(popup.text, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
+            QTest.keyClick(popup.text, Qt.Key.Key_Return)
 
         QTimer.singleShot(50, save_popup)
         QTest.mouseDClick(canvas, Qt.MouseButton.LeftButton, pos=point)

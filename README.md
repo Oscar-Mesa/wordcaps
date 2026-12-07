@@ -63,7 +63,7 @@ Desktop** from the Start menu. Transcription runs locally.
 | `Ctrl + S` | Save the current project. |
 | `Ctrl + Shift + S` | Save the project under another name. |
 | A | Add a caption at the playhead outside text fields. |
-| Double-click a caption block | Open its text editor directly on the timeline. |
+| Double-click a caption block | Edit its text on the timeline. Press `Enter` to save or `Esc` to cancel. |
 | Delete | Remove the selected caption block. |
 | `Ctrl + C` / `Ctrl + V` | Copy a caption block and paste it at the playhead. |
 | `Ctrl + Z` / `Ctrl + Y` | Undo or redo subtitle edits. |
